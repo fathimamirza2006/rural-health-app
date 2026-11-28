@@ -1,4 +1,8 @@
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.bak
+*.orig
 .env
+ruralcare.db
