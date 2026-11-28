@@ -828,32 +828,50 @@ def transcribe_audio():
         print("Selected language:", language)
         print("Language code:", language_code)
 
-        # Upload audio to Gemini Files API
+        # Upload audio to Gemini Files API with the correct MIME type
         uploaded_file = gemini_client.files.upload(
-            file=temp_path
+            file=temp_path,
+            config={"mime_type": "audio/webm"}
         )
 
         print("Audio uploaded:", uploaded_file.uri)
         print("Audio MIME type:", uploaded_file.mime_type)
 
-        # Gemini 3.5 Transcribe
-        interaction = gemini_client.interactions.create(
-            model="gemini-3.5-transcribe",
-            input=[
-                {
-                    "type": "audio",
-                    "uri": uploaded_file.uri,
-                    "mime_type": "audio/webm"
-                }
-            ],
-            generation_config={
-                "transcription_config": {
-                    "language_codes": [language_code]
-                }
-            }
-        )
+        # Transcribe using generate_content (available in this SDK version)
+        try:
 
-        transcript = (interaction.output_text or "").strip()
+            response = gemini_client.models.generate_content(
+                model=os.getenv(
+                    "GEMINI_TRANSCRIBE_MODEL",
+                    "gemini-3.5-transcribe"
+                ),
+                contents=[
+                    uploaded_file,
+                    "Transcribe this audio exactly in its original "
+                    "language (" + language + "). Return only the "
+                    "transcribed text, with no extra commentary."
+                ],
+                config={"temperature": 0}
+            )
+
+            transcript = (response.text or "").strip()
+
+        finally:
+
+            # Always delete the uploaded file from Gemini
+            try:
+                gemini_client.files.delete(
+                    name=uploaded_file.name
+                )
+                print(
+                    "Uploaded Gemini file deleted:",
+                    uploaded_file.name
+                )
+            except Exception as delete_error:
+                print(
+                    "Could not delete uploaded Gemini file:",
+                    repr(delete_error)
+                )
 
         print("Gemini transcription:", transcript)
 

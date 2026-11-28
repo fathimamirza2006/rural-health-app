@@ -73,7 +73,7 @@
         nav {
             position: sticky;
             top: 14px;
-            z-index: 50;
+            z-index: 2000;
             width: min(1180px, calc(100% - 32px));
             margin: 14px auto 0;
             padding: 12px 16px;
@@ -968,6 +968,14 @@
             display: block
         }
 
+        .pview {
+            display: none
+        }
+
+        .pview.on {
+            display: block
+        }
+
         .quick {
             display: flex;
             gap: 26px;
@@ -1591,65 +1599,114 @@
     <div class="spage" id="sp-pharmacy">
         <div class="pwrap">
             <aside class="pside"><b>🌿 Pharmacy / Shopkeeper</b>
-                <a class="on"
-                    onclick="document.getElementById('pharmacyId').scrollIntoView({behavior:'smooth',block:'center'})">Update
-                    Inventory</a>
-                <a
-                    onclick="document.getElementById('dashboardPharmacyId').scrollIntoView({behavior:'smooth',block:'center'})">My
-                    Pharmacy</a>
-                <a onclick="showPage('medicine')">Search Medicines</a>
+                <a class="on" data-pv="dashboard" onclick="showPharmacyView('dashboard')">Dashboard</a>
+                <a data-pv="inventory" onclick="showPharmacyView('inventory')">Update Inventory</a>
+                <a data-pv="mypharmacy" onclick="showPharmacyView('mypharmacy')">My Pharmacy</a>
+                <a data-pv="orders" onclick="showPharmacyView('orders')">Orders</a>
+                <a data-pv="settings" onclick="showPharmacyView('settings')">Settings</a>
                 <a onclick="showPage('login')">Logout</a>
             </aside>
             <div class="pmain">
-                <section class="pharmacy">
-                    <div class="card">
-                        <h2>🏪 Pharmacy / Shopkeeper Portal</h2>
-                        <p class="card-description">Register your pharmacy and update medicine availability for patients
-                            searching
-                            nearby.</p>
-                        <div class="portal-grid">
-                            <div class="portal-panel">
-                                <h3>Register Pharmacy</h3><input type="text" id="pharmacyName"
-                                    placeholder="Pharmacy name"><input type="text" id="ownerName"
-                                    placeholder="Owner / Shopkeeper name"><input type="text" id="pharmacyPhone"
-                                    placeholder="Phone number"><input type="text" id="pharmacyAddress"
-                                    placeholder="Pharmacy address">
-                                <div class="button-row"><button type="button" class="secondary"
-                                        onclick="usePharmacyLocation()">📍 Use my location</button></div>
-                                <p id="pharmacyLocationStatus"
-                                    style="margin-top:8px;font-size:13px;color:#667085;"></p>
-                                <input type="hidden" id="pharmacyLat"><input type="hidden" id="pharmacyLng">
-                                <div class="button-row"><button class="primary" onclick="registerPharmacy()">🏪 Register
-                                        Pharmacy</button></div>
-                                <p id="registrationResult" style="margin-top:12px;"></p>
+                <div class="pview on" id="pv-dashboard">
+                    <section class="pharmacy">
+                        <div class="card">
+                            <h2>📊 Pharmacy Dashboard</h2>
+                            <p class="card-description">A quick summary of the medicines currently reported by your
+                                pharmacy.</p>
+                            <div class="stats" id="pharmacySummary" style="grid-template-columns:repeat(3,1fr)">
+                                <div><small>Total Medicines</small><b id="sumTotal">0</b></div>
+                                <div><small>In Stock</small><b id="sumInStock">0</b></div>
+                                <div><small>Out of Stock</small><b id="sumOutOfStock">0</b></div>
                             </div>
-                            <div class="portal-panel">
-                                <h3>Update Medicine Availability</h3><input type="number" id="pharmacyId"
-                                    placeholder="Pharmacy ID"><input type="text" id="inventoryMedicine"
-                                    placeholder="Medicine name"><input type="number" id="medicineQuantity"
-                                    placeholder="Quantity available" min="0"><label
-                                    style="display:flex;align-items:center;gap:10px;margin:12px 0;"><input
-                                        type="checkbox" id="medicineAvailable" style="width:auto;">Medicine currently
-                                    available</label>
-                                <div class="button-row"><button class="primary" onclick="updateMedicineInventory()">💊
-                                        Update
-                                        Availability</button></div>
-                                <p id="inventoryResult" style="margin-top:12px;"></p>
+                            <div class="pharmacy-box"><input type="number" id="dashboardPharmacyId"
+                                    placeholder="Enter Pharmacy ID..." min="1"><button class="primary"
+                                    onclick="loadPharmacyDashboard()">📊 Load Dashboard</button></div>
+                            <div id="dashboardResult" class="dashboard-shell" style="margin-top:20px;display:none;"></div>
+                        </div>
+                    </section>
+                </div>
+                <div class="pview" id="pv-inventory">
+                    <section class="pharmacy">
+                        <div class="card">
+                            <h2>Update Medicine Availability</h2>
+                            <p class="card-description">Search and click any medicine to update its availability and
+                                quantity.</p>
+                            <div class="pharmacy-box">
+                                <input type="number" id="inventoryPharmacyId" placeholder="Pharmacy ID" min="1">
+                                <button class="primary" onclick="loadPharmacyInventoryTable()">🔄 Load Inventory</button>
+                            </div>
+                            <div class="pharmacy-box" style="margin-top:10px;">
+                                <input type="text" id="inventorySearch"
+                                    placeholder="Search medicine (e.g. Paracetamol)" oninput="filterInventoryTable()">
+                            </div>
+                            <div id="inventoryTableWrap" style="margin-top:16px;"></div>
+                            <div
+                                style="margin-top:16px;background:#eaf7f0;border:1px solid #cdebd9;border-radius:12px;padding:14px;color:#0b6b4d;font-size:14px;font-weight:600;">
+                                🌿 Keep your inventory updated to help people in your community.
                             </div>
                         </div>
-                    </div>
-                </section>
-                <section class="pharmacy">
-                    <div class="card">
-                        <h2>📊 Pharmacy Dashboard</h2>
-                        <p class="card-description">View and manage the medicines currently reported by your pharmacy.
-                        </p>
-                        <div class="pharmacy-box"><input type="number" id="dashboardPharmacyId"
-                                placeholder="Enter Pharmacy ID..." min="1"><button class="primary"
-                                onclick="loadPharmacyDashboard()">📊 Load Dashboard</button></div>
-                        <div id="dashboardResult" class="dashboard-shell" style="margin-top:20px;display:none;"></div>
-                    </div>
-                </section>
+                    </section>
+                </div>
+                <div class="pview" id="pv-mypharmacy">
+                    <section class="pharmacy">
+                        <div class="card">
+                            <h2>🏪 My Pharmacy</h2>
+                            <p class="card-description">Register your pharmacy and update medicine availability for
+                                patients
+                                searching
+                                nearby.</p>
+                            <div class="portal-grid">
+                                <div class="portal-panel">
+                                    <h3>Register Pharmacy</h3><input type="text" id="pharmacyName"
+                                        placeholder="Pharmacy name"><input type="text" id="ownerName"
+                                        placeholder="Owner / Shopkeeper name"><input type="text" id="pharmacyPhone"
+                                        placeholder="Phone number"><input type="text" id="pharmacyAddress"
+                                        placeholder="Pharmacy address">
+                                    <div class="button-row"><button type="button" class="secondary"
+                                            onclick="usePharmacyLocation()">📍 Use my location</button></div>
+                                    <p id="pharmacyLocationStatus"
+                                        style="margin-top:8px;font-size:13px;color:#667085;"></p>
+                                    <input type="hidden" id="pharmacyLat"><input type="hidden" id="pharmacyLng">
+                                    <div class="button-row"><button class="primary" onclick="registerPharmacy()">🏪
+                                            Register
+                                            Pharmacy</button></div>
+                                    <p id="registrationResult" style="margin-top:12px;"></p>
+                                </div>
+                                <div class="portal-panel">
+                                    <h3>Update Medicine Availability</h3><input type="number" id="pharmacyId"
+                                        placeholder="Pharmacy ID"><input type="text" id="inventoryMedicine"
+                                        placeholder="Medicine name"><input type="number" id="medicineQuantity"
+                                        placeholder="Quantity available" min="0"><label
+                                        style="display:flex;align-items:center;gap:10px;margin:12px 0;"><input
+                                            type="checkbox" id="medicineAvailable" style="width:auto;">Medicine
+                                        currently
+                                        available</label>
+                                    <div class="button-row"><button class="primary"
+                                            onclick="updateMedicineInventory()">💊
+                                            Update
+                                            Availability</button></div>
+                                    <p id="inventoryResult" style="margin-top:12px;"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <div class="pview" id="pv-orders">
+                    <section class="pharmacy">
+                        <div class="card">
+                            <h2>📦 Orders</h2>
+                            <p class="card-description">Coming soon.</p>
+                        </div>
+                    </section>
+                </div>
+                <div class="pview" id="pv-settings">
+                    <section class="pharmacy">
+                        <div class="card">
+                            <h2>⚙️ Settings</h2>
+                            <p class="card-description">Coming soon.</p>
+                        </div>
+                    </section>
+                </div>
             </div>
         </div>
     </div>
@@ -3405,6 +3462,129 @@
         let voiceManuallyStopped = false;
 
 
+        /* =====================================================
+           BROWSER SPEECH RECOGNITION FALLBACK
+           Used only when the backend transcription fails.
+        ===================================================== */
+
+        function startBrowserSpeechFallback(language, textarea) {
+
+            const SpeechRecognitionCtor =
+                window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+            if (!SpeechRecognitionCtor) {
+                return false;
+            }
+
+            const languageCodes = {
+                English: "en-IN",
+                Hindi: "hi-IN",
+                Kannada: "kn-IN",
+                Marathi: "mr-IN",
+                Tamil: "ta-IN",
+                Telugu: "te-IN"
+            };
+
+            try {
+
+                const recognition =
+                    new SpeechRecognitionCtor();
+
+                recognition.lang =
+                    languageCodes[language] || "en-IN";
+
+                recognition.interimResults = true;
+                recognition.continuous = false;
+                recognition.maxAlternatives = 1;
+
+                activeRecognition = recognition;
+
+                let finalTranscript = "";
+                let receivedSpeech = false;
+
+                recognition.onstart = function () {
+
+                    textarea.value =
+                        "🎙️ Listening in your browser... Speak now.";
+
+                };
+
+                recognition.onresult = function (event) {
+
+                    let interim = "";
+
+                    for (
+                        let i = event.resultIndex;
+                        i < event.results.length;
+                        i++
+                    ) {
+
+                        const result = event.results[i];
+
+                        if (result.isFinal) {
+
+                            finalTranscript +=
+                                result[0].transcript + " ";
+
+                        }
+                        else {
+
+                            interim += result[0].transcript;
+
+                        }
+
+                        receivedSpeech = true;
+
+                    }
+
+                    textarea.value =
+                        (finalTranscript + interim).trim();
+
+                };
+
+                recognition.onerror = function (event) {
+
+                    console.error(
+                        "Browser speech recognition error:",
+                        event.error
+                    );
+
+                };
+
+                recognition.onend = function () {
+
+                    activeRecognition = null;
+
+                    if (!receivedSpeech) {
+
+                        textarea.value = "";
+
+                    }
+
+                    textarea.focus();
+
+                };
+
+                recognition.start();
+
+                return true;
+
+            }
+            catch (error) {
+
+                console.error(
+                    "Could not start browser speech recognition:",
+                    error
+                );
+
+                return false;
+
+            }
+
+        }
+
+
         /* -----------------------------------------------------
            START 
         -----------------------------------------------------*/
@@ -3876,10 +4056,25 @@
                     textarea.value = "";
 
 
-                    alert(
-                        "Voice transcription failed:\n\n" +
-                        error.message
-                    );
+                    /* -----------------------------------------
+                       BROWSER SPEECH RECOGNITION FALLBACK
+                    ----------------------------------------- */
+
+                    const fallbackStarted =
+                        startBrowserSpeechFallback(
+                            language,
+                            textarea
+                        );
+
+
+                    if (!fallbackStarted) {
+
+                        alert(
+                            "Voice transcription failed:\n\n" +
+                            error.message
+                        );
+
+                    }
 
                 }
                 finally {
@@ -6494,6 +6689,9 @@
                 document.getElementById("pharmacyId").value =
                     data.pharmacy_id;
 
+                savePharmacyId(data.pharmacy_id);
+                loadPharmacySummary(data.pharmacy_id);
+
             }
             catch (error) {
 
@@ -6599,6 +6797,12 @@
             ${escapeHtml(data.updated_at)}
         `;
 
+                savePharmacyId(pharmacy_id);
+                loadPharmacySummary(pharmacy_id);
+                if (document.getElementById("inventoryTableWrap")) {
+                    loadPharmacyInventoryTable();
+                }
+
             }
             catch (error) {
 
@@ -6627,6 +6831,9 @@
                 alert("Please enter your Pharmacy ID.");
                 return;
             }
+
+            savePharmacyId(pharmacyId);
+            loadPharmacySummary(pharmacyId);
 
             result.style.display = "block";
 
@@ -6993,6 +7200,224 @@
         function verifyOtp() {
             if (/^\d{6}$/.test(document.getElementById("otpInput").value)) showPage("pharmacy"); else alert("Enter the 6-digit OTP.");
         }
+        /* ===== Pharmacy portal sub-views ===== */
+        var PHARMACY_ID_KEY = "healviaPharmacyId";
+
+        function getStoredPharmacyId() {
+            try { return localStorage.getItem(PHARMACY_ID_KEY) || ""; } catch (e) { return ""; }
+        }
+
+        function savePharmacyId(id) {
+            if (id === null || id === undefined || id === "") return;
+            try { localStorage.setItem(PHARMACY_ID_KEY, String(id)); } catch (e) { }
+            var dash = document.getElementById("dashboardPharmacyId");
+            if (dash) dash.value = id;
+            var inv = document.getElementById("inventoryPharmacyId");
+            if (inv) inv.value = id;
+            var upd = document.getElementById("pharmacyId");
+            if (upd) upd.value = id;
+        }
+
+        function showPharmacyView(name) {
+            document.querySelectorAll("#sp-pharmacy .pview").forEach(function (view) {
+                view.classList.toggle("on", view.id === "pv-" + name);
+            });
+            document.querySelectorAll("#sp-pharmacy .pside a[data-pv]").forEach(function (link) {
+                link.classList.toggle("on", link.dataset.pv === name);
+            });
+            if (name === "dashboard") {
+                var id = document.getElementById("dashboardPharmacyId").value || getStoredPharmacyId();
+                if (id) { savePharmacyId(id); loadPharmacySummary(id); }
+            }
+            if (name === "inventory") {
+                var invId = document.getElementById("inventoryPharmacyId").value || getStoredPharmacyId();
+                if (invId) { document.getElementById("inventoryPharmacyId").value = invId; }
+                loadPharmacyInventoryTable();
+            }
+        }
+
+        async function loadPharmacySummary(pharmacyId) {
+            var total = document.getElementById("sumTotal");
+            var inStock = document.getElementById("sumInStock");
+            var outStock = document.getElementById("sumOutOfStock");
+            if (!total) return;
+            if (!pharmacyId) { total.innerText = "0"; inStock.innerText = "0"; outStock.innerText = "0"; return; }
+            try {
+                var response = await fetch("/api/pharmacy/" + encodeURIComponent(pharmacyId) + "/inventory");
+                if (!response.ok) throw new Error("Could not load inventory.");
+                var data = await response.json();
+                var items = data.inventory || [];
+                var stocked = items.filter(function (i) { return i.available; }).length;
+                total.innerText = items.length;
+                inStock.innerText = stocked;
+                outStock.innerText = items.length - stocked;
+            } catch (error) {
+                console.error("Pharmacy summary error:", error);
+                total.innerText = "—"; inStock.innerText = "—"; outStock.innerText = "—";
+            }
+        }
+
+        var pharmacyInventoryData = [];
+
+        async function loadPharmacyInventoryTable() {
+            var wrap = document.getElementById("inventoryTableWrap");
+            var input = document.getElementById("inventoryPharmacyId");
+            var pharmacyId = (input && input.value.trim()) || getStoredPharmacyId();
+            if (!wrap) return;
+            if (!pharmacyId) {
+                wrap.innerHTML = '<p style="color:#667085;font-size:14px;">Enter your Pharmacy ID or register in <b>My Pharmacy</b> to load inventory.</p>';
+                return;
+            }
+            if (input) input.value = pharmacyId;
+            savePharmacyId(pharmacyId);
+            wrap.innerHTML = '<p style="color:#667085;font-size:14px;">🔄 Loading inventory...</p>';
+            try {
+                var response = await fetch("/api/pharmacy/" + encodeURIComponent(pharmacyId) + "/inventory");
+                if (!response.ok) throw new Error("Could not load pharmacy inventory.");
+                var data = await response.json();
+                if (!data.success) throw new Error("Inventory could not be loaded.");
+                pharmacyInventoryData = data.inventory || [];
+                renderInventoryTable();
+                loadPharmacySummary(pharmacyId);
+            } catch (error) {
+                console.error("Inventory table error:", error);
+                wrap.innerHTML = '<p style="color:#b42318;font-size:14px;">⚠️ Could not load inventory. Please check the Pharmacy ID.</p>';
+            }
+        }
+
+        function filterInventoryTable() {
+            renderInventoryTable();
+        }
+
+        function inventoryBadge(available) {
+            return available
+                ? '<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f6ee;color:#0b6b4d;font-size:12px;font-weight:700;">In Stock</span>'
+                : '<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#fdecea;color:#b42318;font-size:12px;font-weight:700;">Out of Stock</span>';
+        }
+
+        function inventoryTableHead() {
+            return '<thead><tr>' +
+                '<th style="text-align:left;padding:10px;border-bottom:1px solid #dce9e2;font-size:13px;color:#667085;">Medicine Name</th>' +
+                '<th style="text-align:left;padding:10px;border-bottom:1px solid #dce9e2;font-size:13px;color:#667085;">Stock Status</th>' +
+                '<th style="text-align:left;padding:10px;border-bottom:1px solid #dce9e2;font-size:13px;color:#667085;">Quantity</th>' +
+                '<th style="text-align:left;padding:10px;border-bottom:1px solid #dce9e2;font-size:13px;color:#667085;">Last Updated</th>' +
+                '</tr></thead>';
+        }
+
+        function filteredInventory() {
+            var search = document.getElementById("inventorySearch");
+            var term = search ? search.value.trim().toLowerCase() : "";
+            return pharmacyInventoryData.filter(function (item) {
+                return !term || String(item.medicine_name || "").toLowerCase().indexOf(term) !== -1;
+            });
+        }
+
+        function renderInventoryTable() {
+            var wrap = document.getElementById("inventoryTableWrap");
+            if (!wrap) return;
+            if (!pharmacyInventoryData.length) {
+                wrap.innerHTML = '<p style="color:#667085;font-size:14px;">No medicines found for this pharmacy.</p>';
+                return;
+            }
+            var items = filteredInventory();
+            if (!items.length) {
+                wrap.innerHTML = '<p style="color:#667085;font-size:14px;">No medicines match your search.</p>';
+                return;
+            }
+            var html = '<table class="act" style="width:100%;border-collapse:collapse;">' + inventoryTableHead() + '<tbody>';
+            items.forEach(function (item) {
+                html += '<tr style="cursor:pointer;" onclick="editInventoryRow(' + item.id + ')">' +
+                    '<td>' + escapeHtml(item.medicine_name) + '</td>' +
+                    '<td>' + inventoryBadge(item.available) + '</td>' +
+                    '<td>' + escapeHtml(item.quantity) + '</td>' +
+                    '<td title="' + escapeHtml(formatFullTimestamp(item.updated_at)) + '">' + escapeHtml(formatRelativeTime(item.updated_at)) + '</td>' +
+                    '</tr>';
+            });
+            html += '</tbody></table>';
+            wrap.innerHTML = html;
+        }
+
+        function editInventoryRow(id) {
+            var item = null;
+            pharmacyInventoryData.forEach(function (i) { if (i.id === id) item = i; });
+            if (!item) return;
+            var wrap = document.getElementById("inventoryTableWrap");
+            if (!wrap) return;
+            var items = filteredInventory();
+            var html = '<table class="act" style="width:100%;border-collapse:collapse;">' + inventoryTableHead() + '<tbody>';
+            items.forEach(function (i) {
+                if (i.id !== id) {
+                    html += '<tr style="cursor:pointer;" onclick="editInventoryRow(' + i.id + ')">' +
+                        '<td>' + escapeHtml(i.medicine_name) + '</td>' +
+                        '<td>' + inventoryBadge(i.available) + '</td>' +
+                        '<td>' + escapeHtml(i.quantity) + '</td>' +
+                        '<td title="' + escapeHtml(formatFullTimestamp(i.updated_at)) + '">' + escapeHtml(formatRelativeTime(i.updated_at)) + '</td>' +
+                        '</tr>';
+                    return;
+                }
+                html += '<tr style="background:#f7fbf8;">' +
+                    '<td><b>' + escapeHtml(i.medicine_name) + '</b></td>' +
+                    '<td><label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="editAvail-' + i.id + '"' + (i.available ? ' checked' : '') + '> Available</label></td>' +
+                    '<td><input type="number" id="editQty-' + i.id + '" min="0" value="' + escapeHtml(i.quantity) + '" style="width:90px;"></td>' +
+                    '<td><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="primary" style="padding:6px 12px;font-size:13px;" onclick="saveInventoryRow(' + i.id + ')">Save</button>' +
+                    '<button class="secondary" style="padding:6px 12px;font-size:13px;" onclick="cancelInventoryEdit()">Cancel</button></div></td>' +
+                    '</tr>';
+            });
+            html += '</tbody></table>';
+            wrap.innerHTML = html;
+        }
+
+        function cancelInventoryEdit() {
+            renderInventoryTable();
+        }
+
+        async function saveInventoryRow(id) {
+            var item = null;
+            pharmacyInventoryData.forEach(function (i) { if (i.id === id) item = i; });
+            if (!item) return;
+            var availEl = document.getElementById("editAvail-" + id);
+            var qtyEl = document.getElementById("editQty-" + id);
+            var pharmacyId = getStoredPharmacyId() || document.getElementById("inventoryPharmacyId").value.trim();
+            var available = availEl ? availEl.checked : item.available;
+            var quantity = qtyEl ? parseInt(qtyEl.value, 10) : item.quantity;
+            if (isNaN(quantity) || quantity < 0) quantity = 0;
+            try {
+                var response = await fetch("/api/pharmacy/inventory", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        pharmacy_id: pharmacyId,
+                        medicine_name: item.medicine_name,
+                        available: available,
+                        quantity: quantity
+                    })
+                });
+                var data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || "Could not update inventory.");
+                item.available = data.available;
+                item.quantity = data.quantity;
+                item.updated_at = data.updated_at;
+                renderInventoryTable();
+                loadPharmacySummary(pharmacyId);
+            } catch (error) {
+                console.error("Inventory save error:", error);
+                alert("Could not update inventory: " + error.message);
+            }
+        }
+
+        (function initPharmacyPortal() {
+            var stored = getStoredPharmacyId();
+            if (!stored) return;
+            var dash = document.getElementById("dashboardPharmacyId");
+            if (dash) dash.value = stored;
+            var inv = document.getElementById("inventoryPharmacyId");
+            if (inv) inv.value = stored;
+            var upd = document.getElementById("pharmacyId");
+            if (upd) upd.value = stored;
+            loadPharmacySummary(stored);
+            loadPharmacyInventoryTable();
+        })();
+
         showPage("home");
 
     </script>
