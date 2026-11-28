@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, jsonify
 import sqlite3
 from datetime import datetime
+import math
 import os
 import tempfile
 
@@ -30,6 +31,20 @@ def get_db():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def haversine_km(lat1, lng1, lat2, lng2):
+    """Great-circle distance between two points, in kilometres."""
+    radius = 6371.0
+    dlat = math.radians(lat2 - lat1)
+    dlng = math.radians(lng2 - lng1)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlng / 2) ** 2
+    )
+    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def init_database():
@@ -257,13 +272,33 @@ def search_medicine():
         }), 400
 
 
+    # Optional user location for distance calculation.
+
+    try:
+
+        user_lat = float(request.args.get("lat"))
+
+    except (TypeError, ValueError):
+
+        user_lat = None
+
+
+    try:
+
+        user_lng = float(request.args.get("lng"))
+
+    except (TypeError, ValueError):
+
+        user_lng = None
+
+
     conn = get_db()
 
     cursor = conn.cursor()
 
 
-    # Search participating pharmacies that have
-    # reported the medicine as available.
+    # Return ALL matching pharmacies, including those
+    # currently out of stock. Sorting is handled below.
 
     cursor.execute("""
         SELECT
@@ -284,6 +319,8 @@ def search_medicine():
 
             medicine_inventory.medicine_name,
 
+            medicine_inventory.available,
+
             medicine_inventory.quantity,
 
             medicine_inventory.updated_at
@@ -296,13 +333,9 @@ def search_medicine():
 
         WHERE
 
-            medicine_inventory.available = 1
-
-            AND LOWER(
+            LOWER(
                 medicine_inventory.medicine_name
             ) LIKE LOWER(?)
-
-        ORDER BY medicine_inventory.updated_at DESC
 
     """, (f"%{medicine}%",))
 
@@ -316,6 +349,26 @@ def search_medicine():
 
 
     for row in results:
+
+        distance_km = None
+
+        if (
+            user_lat is not None
+            and user_lng is not None
+            and row["latitude"] is not None
+            and row["longitude"] is not None
+        ):
+
+            distance_km = round(
+                haversine_km(
+                    user_lat,
+                    user_lng,
+                    row["latitude"],
+                    row["longitude"]
+                ),
+                1
+            )
+
 
         pharmacies.append({
 
@@ -335,11 +388,27 @@ def search_medicine():
 
             "medicine_name": row["medicine_name"],
 
+            "available": bool(row["available"]),
+
             "quantity": row["quantity"],
 
-            "updated_at": row["updated_at"]
+            "updated_at": row["updated_at"],
+
+            "distance_km": distance_km
 
         })
+
+
+    # In-stock pharmacies first, then nearest first.
+
+    pharmacies.sort(
+        key=lambda pharmacy: (
+            0 if pharmacy["available"] else 1,
+            pharmacy["distance_km"]
+            if pharmacy["distance_km"] is not None
+            else float("inf")
+        )
+    )
 
 
     return jsonify({
@@ -824,18 +893,31 @@ def transcribe_audio():
         }), 500
 
 
-    @app.route("/api/admin/stats", methods=["GET"])
-    def admin_stats():
-     conn = get_db()
-     c = conn.cursor()
-     pharmacies = c.execute("SELECT COUNT(*) FROM pharmacies").fetchone()[0]
-     medicines = c.execute(
+# ==================================================
+# ADMIN STATS API
+# ==================================================
+
+@app.route("/api/admin/stats", methods=["GET"])
+def admin_stats():
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    pharmacies = cursor.execute(
+        "SELECT COUNT(*) FROM pharmacies"
+    ).fetchone()[0]
+
+    medicines = cursor.execute(
         "SELECT COUNT(DISTINCT LOWER(medicine_name)) FROM medicine_inventory"
-     ).fetchone()[0]
-     conn.close()
-     return jsonify({"pharmacies": pharmacies, "medicines": medicines})
-    
-    
+    ).fetchone()[0]
+
+    conn.close()
+
+    return jsonify({
+        "pharmacies": pharmacies,
+        "medicines": medicines
+    })
+
 
 # ==================================================
 # INITIALIZE DATABASE

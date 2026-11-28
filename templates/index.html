@@ -1614,6 +1614,11 @@
                                     placeholder="Owner / Shopkeeper name"><input type="text" id="pharmacyPhone"
                                     placeholder="Phone number"><input type="text" id="pharmacyAddress"
                                     placeholder="Pharmacy address">
+                                <div class="button-row"><button type="button" class="secondary"
+                                        onclick="usePharmacyLocation()">📍 Use my location</button></div>
+                                <p id="pharmacyLocationStatus"
+                                    style="margin-top:8px;font-size:13px;color:#667085;"></p>
+                                <input type="hidden" id="pharmacyLat"><input type="hidden" id="pharmacyLng">
                                 <div class="button-row"><button class="primary" onclick="registerPharmacy()">🏪 Register
                                         Pharmacy</button></div>
                                 <p id="registrationResult" style="margin-top:12px;"></p>
@@ -4482,6 +4487,108 @@
            MEDICINE SEARCH
         ===================================================== */
 
+        /* =====================================================
+           MEDICINE SEARCH HELPERS
+        ===================================================== */
+
+        function formatRelativeTime(value) {
+
+            if (!value) {
+                return "Unknown";
+            }
+
+            const then = new Date(value);
+
+            if (isNaN(then.getTime())) {
+                return String(value);
+            }
+
+            const diffMs = Date.now() - then.getTime();
+
+            const minutes = Math.round(diffMs / 60000);
+
+            if (minutes < 1) {
+                return "just now";
+            }
+
+            if (minutes < 60) {
+                return minutes +
+                    (minutes === 1 ? " minute ago" : " minutes ago");
+            }
+
+            const hours = Math.round(minutes / 60);
+
+            if (hours < 24) {
+                return hours +
+                    (hours === 1 ? " hour ago" : " hours ago");
+            }
+
+            const days = Math.round(hours / 24);
+
+            return days +
+                (days === 1 ? " day ago" : " days ago");
+
+        }
+
+        function formatFullTimestamp(value) {
+
+            if (!value) {
+                return "";
+            }
+
+            const date = new Date(value);
+
+            if (isNaN(date.getTime())) {
+                return String(value);
+            }
+
+            return date.toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true
+            });
+
+        }
+
+        function getUserLocationForSearch() {
+
+            return new Promise(function (resolve) {
+
+                if (window.userPos) {
+                    resolve(window.userPos);
+                    return;
+                }
+
+                if (!navigator.geolocation) {
+                    resolve(null);
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    function (position) {
+                        window.userPos = [
+                            position.coords.latitude,
+                            position.coords.longitude
+                        ];
+                        resolve(window.userPos);
+                    },
+                    function () {
+                        resolve(null);
+                    },
+                    {
+                        enableHighAccuracy: false,
+                        timeout: 6000,
+                        maximumAge: 60000
+                    }
+                );
+
+            });
+
+        }
+
         async function findMedicine() {
 
             const medicine =
@@ -4528,11 +4635,24 @@
 
             try {
 
+                const coords =
+                    await getUserLocationForSearch();
+
+                let searchUrl =
+                    "/api/pharmacy/search?medicine=" +
+                    encodeURIComponent(medicine);
+
+                if (coords) {
+
+                    searchUrl +=
+                        "&lat=" + coords[0] +
+                        "&lng=" + coords[1];
+
+                }
+
+
                 const response =
-                    await fetch(
-                        "/api/pharmacy/search?medicine=" +
-                        encodeURIComponent(medicine)
-                    );
+                    await fetch(searchUrl);
 
 
                 if (!response.ok) {
@@ -4590,6 +4710,37 @@
                 data.pharmacies.forEach(
                     function (pharmacy) {
 
+                        const inStock =
+                            pharmacy.available === true;
+
+                        const distanceText =
+                            pharmacy.distance_km !== null &&
+                                pharmacy.distance_km !== undefined
+                                ? pharmacy.distance_km.toFixed(1) +
+                                " km • " +
+                                Math.max(
+                                    1,
+                                    Math.round(
+                                        pharmacy.distance_km * 4
+                                    )
+                                ) +
+                                " min"
+                                : escapeHtml(
+                                    pharmacy.address ||
+                                    "Address not provided"
+                                );
+
+                        const updatedTitle =
+                            escapeHtml(
+                                formatFullTimestamp(
+                                    pharmacy.updated_at
+                                )
+                            );
+
+                        const phone =
+                            String(pharmacy.phone || "")
+                                .replace(/[^\d+]/g, "");
+
                         html += `
 
                     <div
@@ -4602,31 +4753,57 @@
                         "
                     >
 
-                        <h4
+                        <div
                             style="
-                                margin:0 0 8px;
-                                color:#1d2939;
+                                display:flex;
+                                justify-content:space-between;
+                                align-items:flex-start;
+                                gap:10px;
                             "
                         >
-                            🏪
-                            ${escapeHtml(
+
+                            <h4
+                                style="
+                                    margin:0 0 4px;
+                                    color:#1d2939;
+                                "
+                            >
+                                🏪
+                                ${escapeHtml(
                             pharmacy.pharmacy_name
                         )}
-                        </h4>
+                            </h4>
+
+                            <span
+                                style="
+                                    font-size:12px;
+                                    font-weight:700;
+                                    padding:4px 10px;
+                                    border-radius:999px;
+                                    white-space:nowrap;
+                                    ${inStock
+                                ? "background:#e7f6ee;color:#0b6b4d;"
+                                : "background:#eef1f0;color:#667085;"
+                            }
+                                "
+                            >
+                                ${inStock
+                                ? "In Stock"
+                                : "Not Available"
+                            }
+                            </span>
+
+                        </div>
 
 
                         <p
                             style="
-                                margin:5px 0;
+                                margin:4px 0;
                                 color:#667085;
+                                font-size:13px;
                             "
                         >
-                            📍
-                            ${escapeHtml(
-                            pharmacy.address
-                            || "Address not provided"
-                        )
-                            }
+                            ${distanceText}
                         </p>
 
 
@@ -4638,20 +4815,12 @@
                         >
                             💊
                             ${escapeHtml(
-                                pharmacy.medicine_name
-                            )}
-                        </p>
-
-
-                        <p
-                            style="
-                                margin:5px 0;
-                                color:#667085;
-                            "
-                        >
-                            📦 Quantity reported:
-                            ${pharmacy.quantity ??
-                            "Not specified"
+                            pharmacy.medicine_name
+                        )}
+                            ${pharmacy.quantity !== null &&
+                                pharmacy.quantity !== undefined
+                                ? " • Qty: " + pharmacy.quantity
+                                : ""
                             }
                         </p>
 
@@ -4661,36 +4830,38 @@
                                 margin:5px 0;
                                 color:#667085;
                             "
+                            title="${updatedTitle}"
                         >
                             🕒 Last updated:
                             ${escapeHtml(
+                            formatRelativeTime(
                                 pharmacy.updated_at
                             )
-                            }
+                        )}
                         </p>
 
 
-                        ${pharmacy.phone
+                        ${phone
                                 ?
                                 `
-                            <p
+                            <a
+                                href="tel:${escapeHtml(phone)}"
+                                class="secondary"
                                 style="
-                                    margin:5px 0;
-                                    color:#667085;
+                                    display:inline-block;
+                                    margin-top:8px;
+                                    padding:8px 16px;
+                                    border-radius:9px;
+                                    text-decoration:none;
+                                    font-weight:700;
                                 "
                             >
-                                📞
-                                ${escapeHtml(
-                                    pharmacy.phone
-                                )}
-                            </p>
+                                📞 Call
+                            </a>
                             `
                                 :
                                 ""
                             }
-
-
-                        
 
                     </div>
 
@@ -4698,6 +4869,22 @@
 
                     }
                 );
+
+
+                html += `
+
+                    <p
+                        style="
+                            margin-top:14px;
+                            font-size:13px;
+                            color:#667085;
+                        "
+                    >
+                        ℹ️ Availability is updated by pharmacies.
+                        Please call before visiting.
+                    </p>
+
+                `;
 
 
                 text.innerHTML = html;
@@ -6179,6 +6366,49 @@
             );
         }
 
+        function usePharmacyLocation() {
+
+            const status =
+                document.getElementById("pharmacyLocationStatus");
+
+            if (!navigator.geolocation) {
+                status.innerText =
+                    "❌ Location access is not supported by this browser.";
+                return;
+            }
+
+            status.innerText = "📍 Getting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+
+                    document.getElementById("pharmacyLat").value = latitude;
+                    document.getElementById("pharmacyLng").value = longitude;
+
+                    window.userPos = [latitude, longitude];
+
+                    status.innerText =
+                        "✅ Location saved: " +
+                        latitude.toFixed(5) + ", " +
+                        longitude.toFixed(5);
+
+                },
+                function () {
+                    status.innerText =
+                        "⚠️ Could not get your location. Please allow location access.";
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 60000
+                }
+            );
+
+        }
+
         async function registerPharmacy() {
 
             const name =
@@ -6192,6 +6422,12 @@
 
             const address =
                 document.getElementById("pharmacyAddress").value.trim();
+
+            const latitude =
+                document.getElementById("pharmacyLat").value || null;
+
+            const longitude =
+                document.getElementById("pharmacyLng").value || null;
 
             const result =
                 document.getElementById("registrationResult");
@@ -6220,7 +6456,9 @@
                             name: name,
                             owner_name: owner_name,
                             phone: phone,
-                            address: address
+                            address: address,
+                            latitude: latitude,
+                            longitude: longitude
                         })
                     }
                 );
